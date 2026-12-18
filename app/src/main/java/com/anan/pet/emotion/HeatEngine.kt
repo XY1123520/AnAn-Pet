@@ -43,7 +43,13 @@ class HeatEngine(private val context: Context) {
     }
 
     fun add(amount: Int) {
-        heat = (heat + amount).coerceAtMost(100)
+        heat = (heat + amount).coerceAtLeast(0).coerceAtMost(100)
+        render()
+    }
+
+    /** 摸/打一下后清空热度，红边立刻消失。 */
+    fun reset() {
+        heat = 0
         render()
     }
 
@@ -55,7 +61,14 @@ class HeatEngine(private val context: Context) {
     }
 
     private fun render() {
-        val web = overlay ?: createOverlay().also { overlay = it }
+        val web = overlay
+        if (web == null) {
+            // 热度为 0 且还没创建过叠加层，就不用开叠加层
+            if (heat <= 0) return
+            overlay = createOverlay()
+            overlay!!.evaluateJavascript("window.setHeat && window.setHeat($heat)", null)
+            return
+        }
         web.evaluateJavascript("window.setHeat && window.setHeat($heat)", null)
     }
 
