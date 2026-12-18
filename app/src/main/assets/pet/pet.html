@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { width:120px; height:120px; background:transparent; overflow:hidden; }
+#pet { width:120px; height:120px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="pet"></div>
+<script>
+// 帧列表：在 assets/pet/ 下放 frame_01.svg, frame_02.svg ...
+var frames = ['frame_01.svg','frame_02.svg','frame_03.svg'];
+var idx = 0;
+var el = document.getElementById('pet');
+var paused = false;
+
+function nextFrame() {
+  if (!paused) {
+    el.style.backgroundImage = "url('" + frames[idx % frames.length] + "')";
+    el.style.backgroundSize = 'contain';
+    el.style.backgroundRepeat = 'no-repeat';
+    idx++;
+  }
+  setTimeout(nextFrame, 180);
+}
+nextFrame();
+
+// react(type): tap / double / fling / crawlBack / combo3/5/8 / jealous / peek / confused / cheer / approve
+window.react = function(type) {
+  el.style.transform = 'scale(1.2)';
+  setTimeout(function(){ el.style.transform = ''; }, 300);
+};
+
+window.hideFace = function() {
+  el.style.opacity = '0';
+  setTimeout(function(){ el.style.opacity = '1'; }, 1200);
+};
+
+window.appEvent = function(pkg) {
+  // 可按 pkg 切换帧集
+};
+</script>
+</body>
+</html>
