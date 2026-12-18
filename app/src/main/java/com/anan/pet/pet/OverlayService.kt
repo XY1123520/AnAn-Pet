@@ -29,9 +29,6 @@ import com.anan.pet.perception.NotifyTextListener
 import com.anan.pet.perception.TimeAwareness
 import com.anan.pet.ui.BubbleView
 
-/**
- * 前台服务：承载悬浮窗（透明 WebView 渲染 SVG 桌宠）。
- */
 class OverlayService : Service() {
 
     private lateinit var wm: WindowManager
@@ -113,12 +110,13 @@ class OverlayService : Service() {
             override fun onTap() {
                 PetScript.call(web, "react", "shy")
                 bubble?.show("别、别碰我……", BubbleView.Style.HEART)
+                try { HeatEngine.get()?.reset() } catch (_: Throwable) {}
                 loneliness.reset()
             }
             override fun onDoubleTap() {
                 PetScript.call(web, "react", "jealous")
                 bubble?.show("你还打上了。", BubbleView.Style.SHOUT)
-                try { HeatEngine.get()?.add(15) } catch (_: Throwable) {}
+                try { HeatEngine.get()?.reset() } catch (_: Throwable) {}
                 loneliness.reset()
             }
             override fun onLongPress() { PetScript.call(web, "hideFace") }
@@ -129,6 +127,7 @@ class OverlayService : Service() {
             override fun onCombo(count: Int) {
                 PetScript.call(web, "react", "combo${if (count >= 8) 8 else if (count >= 5) 5 else 3}")
                 bubble?.show("够了够了。", BubbleView.Style.WHISPER)
+                try { HeatEngine.get()?.reset() } catch (_: Throwable) {}
                 loneliness.reset()
             }
         })
