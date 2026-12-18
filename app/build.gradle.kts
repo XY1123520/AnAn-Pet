@@ -32,5 +32,6 @@ android {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.service)
+    implementation(libs.androidx.activity)
     implementation(libs.kotlinx.coroutines.android)
 }
