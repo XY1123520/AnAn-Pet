@@ -102,7 +102,9 @@ class OverlayService : Service() {
         bubble = BubbleView(this).also { wm.addView(it, bubbleParams()) }
         loneliness = LonelinessSystem(bubble!!)
         water = WaterReminder(bubble!!)
-        scheduler = BehaviorScheduler(bubble!!)
+        scheduler = BehaviorScheduler(bubble!!) { anim ->
+            PetScript.call(web, "react", anim)
+        }
 
         gestures = GestureDetector(web, object : GestureDetector.Callback {
             override fun onTap() {
@@ -117,7 +119,6 @@ class OverlayService : Service() {
             }
             override fun onCombo(count: Int) {
                 PetScript.call(web, "react", "combo${if (count >= 8) 8 else if (count >= 5) 5 else 3}")
-                // 连击也是 "安抚"，重置孤独计时
                 loneliness.reset()
             }
         })
@@ -140,7 +141,6 @@ class OverlayService : Service() {
     }
 
     private fun startPerception() {
-        // 1) App 切换 → AppReaction 反应
         try {
             AppMonitor.start(this) { pkg ->
                 main.post { handleAppSwitch(pkg) }
@@ -149,7 +149,6 @@ class OverlayService : Service() {
             android.util.Log.e("AnAnPet", "AppMonitor failed", t)
         }
 
-        // 2) 电池事件问候
         try {
             TimeAwareness.register(this) { text ->
                 bubble?.show(text)
@@ -158,7 +157,6 @@ class OverlayService : Service() {
             android.util.Log.e("AnAnPet", "TimeAwareness failed", t)
         }
 
-        // 3) Heat：初始化 + 启动 30 秒衰减
         try {
             val heat = HeatEngine.install(this)
             heat.startDecay()
@@ -166,22 +164,27 @@ class OverlayService : Service() {
             android.util.Log.e("AnAnPet", "HeatEngine failed", t)
         }
 
-        // 4) 喝水提醒
         try {
             water.start()
         } catch (t: Throwable) {
             android.util.Log.e("AnAnPet", "WaterReminder failed", t)
         }
 
-        // 5) 20 分钟唤醒 + 概率碎碎念
         try {
             scheduler.start()
         } catch (t: Throwable) {
             android.util.Log.e("AnAnPet", "Scheduler failed", t)
         }
+
+        // 启动问候（按当前时段）
+        try {
+            val g = TimeAwareness.greeting(this)
+            main.postDelayed({ bubble?.show(g) }, 1500L)
+        } catch (t: Throwable) {
+            android.util.Log.e("AnAnPet", "greeting failed", t)
+        }
     }
 
-    /** App 切换后的反应：查 AppReaction → 气泡 + heat + 动画。 */
     private fun handleAppSwitch(pkg: String) {
         val web = petView ?: return
         val r = AppReaction.get(pkg) ?: return

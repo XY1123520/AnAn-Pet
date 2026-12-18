@@ -1,7 +1,0 @@
-    // 6) 启动问候（按当前时段）
-        try {
-            val g = TimeAwareness.greeting(this)
-            main.postDelayed({ bubble?.show(g) }, 1500L)
-        } catch (t: Throwable) {
-            android.util.Log.e("AnAnPet", "greeting failed", t)
-        }
