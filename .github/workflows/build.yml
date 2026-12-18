@@ -22,9 +22,22 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+        id: build
+        run: |
+          set +e
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log | tail -n 100
+          code=${PIPESTATUS[0]}
+          echo exit_code=$code
+          {
+            echo '### Build log (tail 300)'
+            echo '```'
+            grep -E 'e: |error:|What went wrong|Execution failed|Caused by|FAILURE|> Task' build.log | tail -n 300
+            echo '```'
+          } >> $GITHUB_STEP_SUMMARY
+          exit $code
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: AnAn-Pet-debug
