@@ -17,6 +17,7 @@ class GestureDetector(view: View, private val cb: Callback) {
         fun onLongPress()
         fun onFling()
         fun onCombo(count: Int)
+        fun onMove(x: Int, y: Int) {}
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -85,5 +86,6 @@ class GestureDetector(view: View, private val cb: Callback) {
         downX += dx
         downY += dy
         wm.updateViewLayout(v, lp)
+        cb.onMove(lp.x, lp.y)
     }
 }
