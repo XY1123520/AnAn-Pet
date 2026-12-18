@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,15 +28,9 @@ jobs:
         id: build
         run: |
           set +e
-          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log | tail -n 100
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
           code=${PIPESTATUS[0]}
           echo exit_code=$code
-          {
-            echo '### Build log (tail 300)'
-            echo '```'
-            grep -E 'e: |error:|What went wrong|Execution failed|Caused by|FAILURE|> Task' build.log | tail -n 300
-            echo '```'
-          } >> $GITHUB_STEP_SUMMARY
           exit $code
 
       - name: Upload APK
@@ -43,3 +40,16 @@ jobs:
           name: AnAn-Pet-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Report log on failure
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import json,urllib.request
+          log = open('build.log', errors='ignore').read()
+          keep = [l for l in log.splitlines() if any(k in l for k in ('e: ','error:','What went wrong','Execution failed','Caused by','FAILURE','> Task','FAILED'))]
+          body = '\n'.join(keep[-250:]) or log[-5000:]
+          data = json.dumps({'message':'ci: build failure log','content':__import__('base64').b64encode(body.encode()).decode(),'branch':'main'}).encode()
+          req = urllib.request.Request('https://api.github.com/repos/XY1123520/AnAn-Pet/contents/build-error.log', data=data, headers={'Authorization':'Bearer '+__import__('os').environ['GITHUB_TOKEN'],'Content-Type':'application/json'}, method='PUT')
+          print(urllib.request.urlopen(req).status)
+          PY
