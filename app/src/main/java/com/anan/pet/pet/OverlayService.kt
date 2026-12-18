@@ -25,6 +25,7 @@ import com.anan.pet.emotion.HeatEngine
 import com.anan.pet.emotion.TriggerWords
 import com.anan.pet.perception.AppMonitor
 import com.anan.pet.perception.NotifyListener
+import com.anan.pet.perception.NotifyTextListener
 import com.anan.pet.perception.TimeAwareness
 import com.anan.pet.ui.BubbleView
 
@@ -110,13 +111,11 @@ class OverlayService : Service() {
 
         gestures = GestureDetector(web, object : GestureDetector.Callback {
             override fun onTap() {
-                // 碰一下 = 害羞 + 冒爱心 + 说话
                 PetScript.call(web, "react", "shy")
                 bubble?.show("别、别碰我……", BubbleView.Style.HEART)
                 loneliness.reset()
             }
             override fun onDoubleTap() {
-                // 连点两下 = 打它 → 生气
                 PetScript.call(web, "react", "jealous")
                 bubble?.show("你还打上了。", BubbleView.Style.SHOUT)
                 try { HeatEngine.get()?.add(15) } catch (_: Throwable) {}
@@ -136,8 +135,7 @@ class OverlayService : Service() {
 
         loneliness.reset()
 
-        // 通知监听接到这里（如果已授权）
-        NotifyListener.onText = object : NotifyListener.OnText {
+        NotifyListener.onText = object : NotifyTextListener {
             override fun onNotify(pkg: String, text: String) {
                 main.post { handleHeard(text) }
             }
@@ -194,7 +192,6 @@ class OverlayService : Service() {
             android.util.Log.e("AnAnPet", "Scheduler failed", t)
         }
 
-        // 启动问候（按当前时段）
         try {
             val g = TimeAwareness.greeting(this)
             main.postDelayed({ bubble?.show(g) }, 1500L)
@@ -213,7 +210,6 @@ class OverlayService : Service() {
         PetScript.call(web, "react", r.anim)
     }
 
-    /** 听到一句话（来自通知监听），命中触发词就回应。 */
     private fun handleHeard(text: String) {
         val web = petView ?: return
         val hit = TriggerWords.match(text) ?: return
