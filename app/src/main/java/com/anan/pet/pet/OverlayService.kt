@@ -26,6 +26,7 @@ import com.anan.pet.emotion.TriggerWords
 import com.anan.pet.perception.AppMonitor
 import com.anan.pet.perception.NotifyListener
 import com.anan.pet.perception.NotifyTextListener
+import com.anan.pet.perception.OverlayBridge
 import com.anan.pet.perception.TimeAwareness
 import com.anan.pet.ui.BubbleView
 
@@ -147,6 +148,11 @@ class OverlayService : Service() {
                 main.post { handleHeard(text) }
             }
         }
+
+        // 广播入口（Operit 的 am broadcast 送进来的话）
+        OverlayBridge.onHeard = { text ->
+            main.post { handleHeard(text) }
+        }
     }
 
     private fun bubbleParams(): WindowManager.LayoutParams {
@@ -243,6 +249,7 @@ class OverlayService : Service() {
         AppMonitor.stop()
         try { scheduler.stop() } catch (_: Throwable) {}
         try { NotifyListener.onText = null } catch (_: Throwable) {}
+        try { OverlayBridge.onHeard = null } catch (_: Throwable) {}
         petView?.let { wm.removeView(it) }
         bubble?.let { wm.removeView(it) }
         super.onDestroy()
