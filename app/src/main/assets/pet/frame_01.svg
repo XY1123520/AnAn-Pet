@@ -1,5 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240">
-  <path d="M152,188 Q178,186 184,200 Q188,210 180,214 Q172,216 168,208 Q164,198 150,200 Z" fill="#f5f5f5" stroke="#2a2a2a" stroke-width="2.8" stroke-linejoin="round"/>
+  <style>
+    .eye { transform-origin: center; animation: blink 4s infinite; transform-box: fill-box; }
+    .eye-hl { animation: blink 4s infinite; }
+    .tail { transform-origin: 150px 200px; animation: wag 1.2s ease-in-out infinite; }
+    @keyframes blink {
+      0%, 92%, 100% { transform: scaleY(1); opacity: 1; }
+      94%, 97% { transform: scaleY(0.1); opacity: 0.4; }
+    }
+    @keyframes wag {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-14deg); }
+    }
+  </style>
+
+  <g class="tail">
+    <path d="M152,188 Q178,186 184,200 Q188,210 180,214 Q172,216 168,208 Q164,198 150,200 Z" fill="#f5f5f5" stroke="#2a2a2a" stroke-width="2.8" stroke-linejoin="round"/>
+  </g>
   <ellipse cx="100" cy="175" rx="55" ry="52" fill="#f5f5f5" stroke="#2a2a2a" stroke-width="2.8"/>
   <ellipse cx="100" cy="185" rx="26" ry="28" fill="#ffffff" stroke="#2a2a2a" stroke-width="2.2"/>
   <circle cx="46" cy="172" r="12" fill="#f5f5f5" stroke="#2a2a2a" stroke-width="2.5"/>
@@ -17,10 +33,10 @@
   <path d="M64,106 Q59,105 55,106" stroke="#2a2a2a" stroke-width="2" fill="none" stroke-linecap="round"/>
   <path d="M136,100 Q141,97 145,97" stroke="#2a2a2a" stroke-width="2" fill="none" stroke-linecap="round"/>
   <path d="M136,106 Q141,105 145,106" stroke="#2a2a2a" stroke-width="2" fill="none" stroke-linecap="round"/>
-  <ellipse cx="84" cy="96" rx="7" ry="9" fill="#2a2a2a"/>
-  <ellipse cx="116" cy="96" rx="7" ry="9" fill="#2a2a2a"/>
-  <circle cx="81" cy="93" r="2.5" fill="white"/>
-  <circle cx="113" cy="93" r="2.5" fill="white"/>
+  <ellipse class="eye" cx="84" cy="96" rx="7" ry="9" fill="#2a2a2a"/>
+  <ellipse class="eye" cx="116" cy="96" rx="7" ry="9" fill="#2a2a2a"/>
+  <circle class="eye-hl" cx="81" cy="93" r="2.5" fill="white"/>
+  <circle class="eye-hl" cx="113" cy="93" r="2.5" fill="white"/>
   <ellipse cx="100" cy="112" rx="5" ry="3.5" fill="#2a2a2a"/>
   <path d="M93,118 Q97,123 100,120 Q103,123 107,118" stroke="#2a2a2a" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
