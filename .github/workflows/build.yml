@@ -21,6 +21,12 @@ jobs:
           java-version: 17
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Ensure fixed signing keystore
+        run: |
+          mkdir -p keystore
+          if [ ! -f keystore/anan.jks ]; then
+            keytool -genkeypair -v -keystore keystore/anan.jks -storepass anankey -keypass anankey -alias anan -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AnAn Pet,O=AnAn,C=CN"
+          fi
       - name: Build debug APK
         run: |
           set +e
@@ -51,4 +57,14 @@ jobs:
           git config user.name github-actions
           git add build-error.log
           git commit -m 'ci: build failure log' || true
+          git push
+      - name: Commit fixed keystore to repo
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.email actions@github.com
+          git config user.name github-actions
+          git add keystore/anan.jks
+          git commit -m 'ci: save fixed signing keystore' || true
           git push

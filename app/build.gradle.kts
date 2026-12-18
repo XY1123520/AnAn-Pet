@@ -15,9 +15,22 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        create("fixed") {
+            storeFile = file(System.getenv("ANAN_KEYSTORE") ?: "../keystore/anan.jks")
+            storePassword = System.getenv("ANAN_STORE_PASS") ?: "anankey"
+            keyAlias = System.getenv("ANAN_KEY_ALIAS") ?: "anan"
+            keyPassword = System.getenv("ANAN_KEY_PASS") ?: "anankey"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("fixed")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("fixed")
         }
     }
     compileOptions {
