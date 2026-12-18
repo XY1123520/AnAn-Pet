@@ -9,7 +9,6 @@ import android.os.Looper
  * 每 3 秒轮询前台 App（UsageStatsManager，需要 PACKAGE_USAGE_STATS 特殊权限）。
  */
 object AppMonitor {
-
     private var usm: UsageStatsManager? = null
     private var handler = Handler(Looper.getMainLooper())
     private var lastPkg = ""
@@ -55,6 +54,6 @@ object AppMonitor {
             switchTimes.clear()
             cb?.invoke("__juggle__")
         }
-        cb?.invoke(pkg)
+        if (pkg != "__juggle__") cb?.invoke(pkg)
     }
 }

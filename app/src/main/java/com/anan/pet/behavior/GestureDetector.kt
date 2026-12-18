@@ -1,15 +1,16 @@
 package com.anan.pet.behavior
 
-import android.view.MotionEvent
-import android.view.View
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
 
 /**
  * 手势：单击/双击/长按/Fling 甩出爬回/2秒连击计数(3/5/8)。
  */
 class GestureDetector(view: View, private val cb: Callback) {
-
     interface Callback {
         fun onTap()
         fun onDoubleTap()
@@ -19,12 +20,14 @@ class GestureDetector(view: View, private val cb: Callback) {
     }
 
     private val main = Handler(Looper.getMainLooper())
+    private val wm = view.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var downX = 0f
     private var downY = 0f
     private var downTime = 0L
     private var lastTapTime = 0L
     private var tapCount = 0
     private var moved = false
+
     private val comboReset = Runnable {
         if (tapCount in 3..8) cb.onCombo(tapCount)
         tapCount = 0
@@ -76,19 +79,11 @@ class GestureDetector(view: View, private val cb: Callback) {
     }
 
     private fun moveView(v: View, dx: Float, dy: Float) {
-        val lp = v.layoutParams as? android.view.WindowManager.LayoutParams ?: return
+        val lp = v.layoutParams as? WindowManager.LayoutParams ?: return
         lp.x = lp.x + dx.toInt()
         lp.y = lp.y + dy.toInt()
-        downX += dx; downY += dy
-        ;(contextHack(v)).updateViewLayout(v, lp)
-    }
-
-    private fun contextHack(v: View): WindowManager {
-        val field = View::class.java.methods
-        return v.context.getSystemService(Context_WINDOW) as WindowManager
-    }
-
-    companion object {
-        private const val Context_WINDOW = "window"
+        downX += dx
+        downY += dy
+        wm.updateViewLayout(v, lp)
     }
 }
