@@ -2,7 +2,6 @@ package com.anan.pet.ui
 
 import android.content.Context
 import android.graphics.Color
-import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.WindowManager
@@ -12,7 +11,6 @@ import android.widget.TextView
  * 气泡：多种样式（普通/心动粉/耳语灰/吼叫红/嫉妒绿）。
  */
 class BubbleView(context: Context) : TextView(context) {
-
     private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
     private val dismiss = Runnable { visibility = GONE }
@@ -30,7 +28,7 @@ class BubbleView(context: Context) : TextView(context) {
     fun show(text: String, style: Style = Style.NORMAL) {
         main.removeCallbacks(dismiss)
         this.text = text
-        setTextColor(style.color)
+        setTextColor(Color.parseColor(style.color))
         visibility = VISIBLE
         main.postDelayed(dismiss, 4000)
     }
