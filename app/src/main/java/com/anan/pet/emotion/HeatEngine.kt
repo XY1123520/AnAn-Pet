@@ -1,8 +1,9 @@
 package com.anan.pet.emotion
 
 import android.content.Context
-import android.graphics.Color
 import android.graphics.PixelFormat
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.WindowManager
 import android.webkit.WebView
@@ -14,6 +15,7 @@ class HeatEngine(private val context: Context) {
 
     private var heat = 0
     private var overlay: WebView? = null
+    private val handler = Handler(Looper.getMainLooper())
     private val wm
         get() = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
@@ -23,7 +25,21 @@ class HeatEngine(private val context: Context) {
             if (singleton == null) singleton = HeatEngine(c)
             return singleton!!
         }
-        fun get(): HeatEngine = singleton!!
+        fun get(): HeatEngine? = singleton
+    }
+
+    fun current(): Int = heat
+
+    /** 启动 30 秒衰减循环。 */
+    fun startDecay() {
+        handler.removeCallbacksAndMessages(null)
+        val tick = object : Runnable {
+            override fun run() {
+                decayTick()
+                handler.postDelayed(this, 30_000L)
+            }
+        }
+        handler.postDelayed(tick, 30_000L)
     }
 
     fun add(amount: Int) {
@@ -32,8 +48,10 @@ class HeatEngine(private val context: Context) {
     }
 
     fun decayTick() {
-        if (heat > 0) heat--
-        render()
+        if (heat > 0) {
+            heat--
+            render()
+        }
     }
 
     private fun render() {
