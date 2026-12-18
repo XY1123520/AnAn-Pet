@@ -5,33 +5,80 @@
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 html,body { width:120px; height:120px; background:transparent; overflow:hidden; }
-#pet { width:120px; height:120px; cursor:pointer; }
+
+#pet {
+  width:120px;
+  height:120px;
+  background-image: url('frame_01.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  transform-origin: center bottom;
+  animation: idle 2.4s ease-in-out infinite;
+  cursor:pointer;
+}
+
+/* 待机：轻微上下浮动 + 左右摇头 */
+@keyframes idle {
+  0%   { transform: translateY(0px) rotate(0deg); }
+  20%  { transform: translateY(-4px) rotate(-2deg); }
+  50%  { transform: translateY(-6px) rotate(0deg); }
+  80%  { transform: translateY(-4px) rotate(2deg); }
+  100% { transform: translateY(0px) rotate(0deg); }
+}
+
+/* 点击：弹跳 */
+@keyframes tap {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.25) translateY(-10px); }
+  60%  { transform: scale(0.95) translateY(2px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+/* 高兴：快速抖动 */
+@keyframes cheer {
+  0%,100% { transform: translateX(0) rotate(0deg); }
+  15%  { transform: translateX(-6px) rotate(-5deg); }
+  30%  { transform: translateX(6px) rotate(5deg); }
+  45%  { transform: translateX(-5px) rotate(-4deg); }
+  60%  { transform: translateX(5px) rotate(4deg); }
+  75%  { transform: translateX(-3px) rotate(-2deg); }
+  90%  { transform: translateX(3px) rotate(2deg); }
+}
+
+/* 吃惊：放大缩小 */
+@keyframes surprised {
+  0%   { transform: scale(1); }
+  25%  { transform: scale(1.3) rotate(-3deg); }
+  50%  { transform: scale(1.3) rotate(3deg); }
+  75%  { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
 </style>
 </head>
 <body>
 <div id="pet"></div>
 <script>
-// 帧列表：frame_01.png=待机, frame_02.png=眨眼, frame_03.png=摇尾
-var frames = ['frame_01.png','frame_02.png','frame_03.png'];
-var idx = 0;
 var el = document.getElementById('pet');
-var paused = false;
+var currentAnim = 'idle';
 
-function nextFrame() {
-  if (!paused) {
-    el.style.backgroundImage = "url('" + frames[idx % frames.length] + "')";
-    el.style.backgroundSize = 'contain';
-    el.style.backgroundRepeat = 'no-repeat';
-    idx++;
-  }
-  setTimeout(nextFrame, 180);
+function playOnce(anim, duration) {
+  el.style.animation = anim + ' ' + duration + 's ease-in-out';
+  setTimeout(function() {
+    el.style.animation = 'idle 2.4s ease-in-out infinite';
+  }, duration * 1000);
 }
-nextFrame();
 
-// react(type): tap / double / fling / crawlBack / combo3/5/8 / jealous / peek / confused / cheer / approve
 window.react = function(type) {
-  el.style.transform = 'scale(1.2)';
-  setTimeout(function(){ el.style.transform = ''; }, 300);
+  if (type === 'tap' || type === 'double') {
+    playOnce('tap', 0.5);
+  } else if (type === 'combo3' || type === 'combo5' || type === 'combo8' || type === 'cheer' || type === 'approve') {
+    playOnce('cheer', 0.9);
+  } else if (type === 'fling' || type === 'confused') {
+    playOnce('surprised', 0.7);
+  } else {
+    playOnce('tap', 0.5);
+  }
 };
 
 window.hideFace = function() {
@@ -39,9 +86,7 @@ window.hideFace = function() {
   setTimeout(function(){ el.style.opacity = '1'; }, 1200);
 };
 
-window.appEvent = function(pkg) {
-  // 可按 pkg 切换帧集
-};
+window.appEvent = function(pkg) {};
 </script>
 </body>
 </html>
