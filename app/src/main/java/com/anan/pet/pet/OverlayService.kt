@@ -6,21 +6,22 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import com.anan.pet.ui.BubbleView
 import com.anan.pet.behavior.GestureDetector
+import com.anan.pet.emotion.HeatEngine
 import com.anan.pet.perception.AppMonitor
 import com.anan.pet.perception.TimeAwareness
-import com.anan.pet.emotion.HeatEngine
+import com.anan.pet.ui.BubbleView
 
 /**
  * 前台服务：承载悬浮窗（透明 WebView 渲染 SVG 桌宠）。
@@ -31,7 +32,6 @@ class OverlayService : Service() {
     private var petView: WebView? = null
     private var bubble: BubbleView? = null
     private lateinit var gestures: GestureDetector
-    private lateinit var heat: HeatEngine
     private val main = Handler(Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -39,25 +39,34 @@ class OverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        heat = HeatEngine(this)
         startForegroundWithNotification()
-        addPet()
-        startPerception()
+        try {
+            addPet()
+            startPerception()
+        } catch (t: Throwable) {
+            android.util.Log.e("AnAnPet", "init failed", t)
+        }
     }
 
     private fun startForegroundWithNotification() {
         val id = "anan_pet"
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(
-            NotificationChannel(id, "安安桌宠", NotificationManager.IMPORTANCE_LOW)
-        )
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(
+                NotificationChannel(id, "安安桌宠", NotificationManager.IMPORTANCE_LOW)
+            )
+        }
         val n: Notification = Notification.Builder(this, id)
             .setContentTitle("安安在屏幕上")
             .setContentText("我在这里呢。")
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .setOngoing(true)
             .build()
-        startForeground(1, n)
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(1, n)
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
@@ -84,7 +93,7 @@ class OverlayService : Service() {
         wm.addView(web, params)
         petView = web
 
-        bubble = BubbleView(this).also { wm.addView(it, bubbleParams(web)) }
+        bubble = BubbleView(this).also { wm.addView(it, bubbleParams()) }
 
         gestures = GestureDetector(web, object : GestureDetector.Callback {
             override fun onTap() { PetScript.call(web, "react", "tap") }
@@ -98,7 +107,7 @@ class OverlayService : Service() {
         })
     }
 
-    private fun bubbleParams(anchor: View): WindowManager.LayoutParams {
+    private fun bubbleParams(): WindowManager.LayoutParams {
         return WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -107,21 +116,33 @@ class OverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = anchor.layoutParams?.let { 100 } ?: 100
+            x = 100
             y = 200
         }
     }
 
     private fun startPerception() {
-        AppMonitor.start(this) { pkg ->
-            main.post {
-                PetScript.call(petView ?: return@post, "appEvent", pkg)
+        try {
+            AppMonitor.start(this) { pkg ->
+                main.post {
+                    PetScript.call(petView ?: return@post, "appEvent", pkg)
+                }
             }
+        } catch (t: Throwable) {
+            android.util.Log.e("AnAnPet", "AppMonitor failed", t)
         }
-        TimeAwareness.register(this) { text ->
-            bubble?.show(text)
+        try {
+            TimeAwareness.register(this) { text ->
+                bubble?.show(text)
+            }
+        } catch (t: Throwable) {
+            android.util.Log.e("AnAnPet", "TimeAwareness failed", t)
         }
-        HeatEngine.install(this)
+        try {
+            HeatEngine.install(this)
+        } catch (t: Throwable) {
+            android.util.Log.e("AnAnPet", "HeatEngine failed", t)
+        }
     }
 
     override fun onDestroy() {

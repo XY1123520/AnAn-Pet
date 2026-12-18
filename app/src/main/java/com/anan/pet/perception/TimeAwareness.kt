@@ -16,14 +16,19 @@ object TimeAwareness {
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_POWER_DISCONNECTED)
         }
-        context.registerReceiver(object : BroadcastReceiver() {
+        val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, i: Intent?) {
                 when (i?.action) {
                     Intent.ACTION_POWER_CONNECTED -> onSay("充电了。安安看着你插电，心里很安稳。")
                     Intent.ACTION_POWER_DISCONNECTED -> onSay("又拔电了？")
                 }
             }
-        }, filter)
+        }
+        try {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+        } catch (t: Throwable) {
+            context.registerReceiver(receiver, filter)
+        }
     }
 
     fun greeting(context: Context): String {
