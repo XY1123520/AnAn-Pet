@@ -40,5 +40,13 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <receiver
+            android:name=".perception.HearReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.anan.pet.HEARD" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
