@@ -39,6 +39,8 @@ class OverlayService : Service() {
     private lateinit var water: WaterReminder
     private lateinit var scheduler: BehaviorScheduler
     private val main = Handler(Looper.getMainLooper())
+    private var petX = 0
+    private var petY = 400
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -93,13 +95,14 @@ class OverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = 0
-            y = 400
+            x = petX
+            y = petY
         }
         wm.addView(web, params)
         petView = web
 
         bubble = BubbleView(this).also { wm.addView(it, bubbleParams()) }
+        bubble?.moveTo(petX, petY)
         loneliness = LonelinessSystem(bubble!!)
         water = WaterReminder(bubble!!)
         scheduler = BehaviorScheduler(bubble!!) { anim ->
@@ -130,6 +133,11 @@ class OverlayService : Service() {
                 try { HeatEngine.get()?.reset() } catch (_: Throwable) {}
                 loneliness.reset()
             }
+            override fun onMove(x: Int, y: Int) {
+                petX = x
+                petY = y
+                bubble?.moveTo(x, y)
+            }
         })
 
         loneliness.reset()
@@ -150,8 +158,8 @@ class OverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = 100
-            y = 200
+            x = petX
+            y = petY
         }
     }
 

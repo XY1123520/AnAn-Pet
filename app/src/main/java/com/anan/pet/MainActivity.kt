@@ -16,6 +16,19 @@ import com.anan.pet.perception.NotifyListener
 
 class MainActivity : ComponentActivity() {
 
+    private fun hasUsageAccess(): Boolean {
+        try {
+            val appOps = getSystemService(android.app.AppOpsManager::class.java)
+            val mode = appOps.unsafeCheckOpNoThrow(
+                android.app.AppOpsManager.OPSTR_GET_USAGE_STATS,
+                android.os.Process.myUid(), packageName
+            )
+            return mode == android.app.AppOpsManager.MODE_ALLOWED
+        } catch (t: Throwable) {
+            return false
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pad = (16 * resources.displayMetrics.density).toInt()
@@ -40,6 +53,19 @@ class MainActivity : ComponentActivity() {
             }
         }
         root.addView(btn)
+
+        // 使用情况访问（让安安知道你在玩什么 App）
+        val usageBtn = Button(this).apply {
+            text = if (hasUsageAccess()) "安安看得见你在玩什么（已开启）" else "让安安知道你在玩什么（开使用情况访问）"
+        }
+        usageBtn.setOnClickListener {
+            try {
+                startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            } catch (t: Throwable) {
+                startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
+        }
+        root.addView(usageBtn)
 
         // 通知使用权
         val notifyBtn = Button(this).apply {
