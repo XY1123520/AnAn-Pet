@@ -8,6 +8,7 @@ import android.webkit.WebView
 
 /**
  * Heat 屏幕边缘红边叠加层（只读，不挡触摸）。
+ * 用单例保证不会重复 addView。
  */
 object HeatOverlay {
     private var web: WebView? = null
