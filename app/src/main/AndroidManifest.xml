@@ -30,5 +30,15 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="AI pet companion overlay" />
         </service>
+
+        <service
+            android:name=".perception.NotifyListener"
+            android:exported="true"
+            android:label="安安在听"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

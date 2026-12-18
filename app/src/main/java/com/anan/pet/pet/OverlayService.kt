@@ -22,7 +22,9 @@ import com.anan.pet.behavior.GestureDetector
 import com.anan.pet.behavior.LonelinessSystem
 import com.anan.pet.behavior.WaterReminder
 import com.anan.pet.emotion.HeatEngine
+import com.anan.pet.emotion.TriggerWords
 import com.anan.pet.perception.AppMonitor
+import com.anan.pet.perception.NotifyListener
 import com.anan.pet.perception.TimeAwareness
 import com.anan.pet.ui.BubbleView
 
@@ -108,10 +110,18 @@ class OverlayService : Service() {
 
         gestures = GestureDetector(web, object : GestureDetector.Callback {
             override fun onTap() {
-                PetScript.call(web, "react", "tap")
+                // 碰一下 = 害羞 + 冒爱心 + 说话
+                PetScript.call(web, "react", "shy")
+                bubble?.show("别、别碰我……", BubbleView.Style.HEART)
                 loneliness.reset()
             }
-            override fun onDoubleTap() { PetScript.call(web, "react", "double") }
+            override fun onDoubleTap() {
+                // 连点两下 = 打它 → 生气
+                PetScript.call(web, "react", "jealous")
+                bubble?.show("你还打上了。", BubbleView.Style.SHOUT)
+                try { HeatEngine.get()?.add(15) } catch (_: Throwable) {}
+                loneliness.reset()
+            }
             override fun onLongPress() { PetScript.call(web, "hideFace") }
             override fun onFling() {
                 PetScript.call(web, "react", "fling")
@@ -119,11 +129,19 @@ class OverlayService : Service() {
             }
             override fun onCombo(count: Int) {
                 PetScript.call(web, "react", "combo${if (count >= 8) 8 else if (count >= 5) 5 else 3}")
+                bubble?.show("够了够了。", BubbleView.Style.WHISPER)
                 loneliness.reset()
             }
         })
 
         loneliness.reset()
+
+        // 通知监听接到这里（如果已授权）
+        NotifyListener.onText = object : NotifyListener.OnText {
+            override fun onNotify(pkg: String, text: String) {
+                main.post { handleHeard(text) }
+            }
+        }
     }
 
     private fun bubbleParams(): WindowManager.LayoutParams {
@@ -195,9 +213,33 @@ class OverlayService : Service() {
         PetScript.call(web, "react", r.anim)
     }
 
+    /** 听到一句话（来自通知监听），命中触发词就回应。 */
+    private fun handleHeard(text: String) {
+        val web = petView ?: return
+        val hit = TriggerWords.match(text) ?: return
+        val heat = HeatEngine.get()
+        var level = 1
+        if (heat != null) {
+            try { heat.add(hit.heat) } catch (_: Throwable) {}
+            level = TriggerWords.levelOf(heat.current())
+        }
+        val reply = TriggerWords.shout(level, hit.text)
+        val style = when (level) {
+            3 -> BubbleView.Style.SHOUT
+            2 -> BubbleView.Style.HEART
+            else -> BubbleView.Style.NORMAL
+        }
+        bubble?.show(reply, style)
+        PetScript.call(web, "react", hit.anim)
+        if (level >= 2) {
+            try { HeatOverlay.render(this, heat?.current() ?: 0) } catch (_: Throwable) {}
+        }
+    }
+
     override fun onDestroy() {
         AppMonitor.stop()
         try { scheduler.stop() } catch (_: Throwable) {}
+        try { NotifyListener.onText = null } catch (_: Throwable) {}
         petView?.let { wm.removeView(it) }
         bubble?.let { wm.removeView(it) }
         super.onDestroy()
