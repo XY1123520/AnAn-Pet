@@ -21,7 +21,6 @@ import com.anan.pet.behavior.BehaviorScheduler
 import com.anan.pet.behavior.GestureDetector
 import com.anan.pet.behavior.LonelinessSystem
 import com.anan.pet.behavior.WaterReminder
-import com.anan.pet.emotion.HeatEngine
 import com.anan.pet.emotion.TriggerWords
 import com.anan.pet.perception.AppMonitor
 import com.anan.pet.perception.NotifyListener
@@ -113,14 +112,14 @@ class OverlayService : Service() {
         gestures = GestureDetector(web, object : GestureDetector.Callback {
             override fun onTap() {
                 PetScript.call(web, "react", "shy")
+                PetScript.call(web, "spawnClick", "tap")
                 bubble?.show("别、别碰我……", BubbleView.Style.HEART)
-                try { HeatEngine.get()?.reset() } catch (_: Throwable) {}
                 loneliness.reset()
             }
             override fun onDoubleTap() {
                 PetScript.call(web, "react", "jealous")
+                PetScript.call(web, "spawnClick", "double")
                 bubble?.show("你还打上了。", BubbleView.Style.SHOUT)
-                try { HeatEngine.get()?.reset() } catch (_: Throwable) {}
                 loneliness.reset()
             }
             override fun onLongPress() { PetScript.call(web, "hideFace") }
@@ -130,8 +129,8 @@ class OverlayService : Service() {
             }
             override fun onCombo(count: Int) {
                 PetScript.call(web, "react", "combo${if (count >= 8) 8 else if (count >= 5) 5 else 3}")
+                PetScript.call(web, "spawnClick", "combo")
                 bubble?.show("够了够了。", BubbleView.Style.WHISPER)
-                try { HeatEngine.get()?.reset() } catch (_: Throwable) {}
                 loneliness.reset()
             }
             override fun onMove(x: Int, y: Int) {
@@ -149,7 +148,6 @@ class OverlayService : Service() {
             }
         }
 
-        // 广播入口（Operit 的 am broadcast 送进来的话）
         OverlayBridge.onHeard = { text ->
             main.post { handleHeard(text) }
         }
@@ -187,13 +185,6 @@ class OverlayService : Service() {
         }
 
         try {
-            val heat = HeatEngine.install(this)
-            heat.startDecay()
-        } catch (t: Throwable) {
-            android.util.Log.e("AnAnPet", "HeatEngine failed", t)
-        }
-
-        try {
             water.start()
         } catch (t: Throwable) {
             android.util.Log.e("AnAnPet", "WaterReminder failed", t)
@@ -217,32 +208,15 @@ class OverlayService : Service() {
         val web = petView ?: return
         val r = AppReaction.get(pkg) ?: return
         bubble?.show(r.text)
-        if (r.heat > 0) {
-            try { HeatEngine.get()?.add(r.heat) } catch (_: Throwable) {}
-        }
         PetScript.call(web, "react", r.anim)
     }
 
     private fun handleHeard(text: String) {
         val web = petView ?: return
         val hit = TriggerWords.match(text) ?: return
-        val heat = HeatEngine.get()
-        var level = 1
-        if (heat != null) {
-            try { heat.add(hit.heat) } catch (_: Throwable) {}
-            level = TriggerWords.levelOf(heat.current())
-        }
-        val reply = TriggerWords.shout(level, hit.text)
-        val style = when (level) {
-            3 -> BubbleView.Style.SHOUT
-            2 -> BubbleView.Style.HEART
-            else -> BubbleView.Style.NORMAL
-        }
-        bubble?.show(reply, style)
+        val reply = TriggerWords.shout(1, hit.text)
+        bubble?.show(reply, BubbleView.Style.NORMAL)
         PetScript.call(web, "react", hit.anim)
-        if (level >= 2) {
-            try { HeatOverlay.render(this, heat?.current() ?: 0) } catch (_: Throwable) {}
-        }
     }
 
     override fun onDestroy() {
